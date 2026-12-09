@@ -5,6 +5,7 @@ import { DDBItemActivity } from "../activities/_module";
 import { DDBItemEnricher, Effects } from "../enrichers/_module";
 import MagicItemMaker from "./MagicItemMaker";
 import Vestige from "./Vestige";
+import { configureWondrousConsumable, wondrousConsumable } from "./WondrousConsumables";
 import { addRestrictionFlags } from "../../effects/restrictions";
 import { weaponMaterialVariant } from "../lib/WeaponMastery";
 import { DDBTable, DDBReferenceLinker, DDBModifiers, DDBDataUtils, DDBDescriptions, SystemHelpers } from "../lib/_module";
@@ -1759,6 +1760,13 @@ export default class DDBItem extends DDBActivityFactoryMixin<T5eInventoryTypes> 
         break;
       }
       case "Wondrous item": {
+        const consumable = wondrousConsumable(this.ddbDefinition);
+        if (consumable) {
+          this.documentType = "consumable";
+          this.systemType.value = consumable.subtype ?? "wondrous";
+          this.parsingType = "wondrous";
+          break;
+        }
         if ([
           "bead of",
           "dust of",
@@ -4294,13 +4302,13 @@ export default class DDBItem extends DDBActivityFactoryMixin<T5eInventoryTypes> 
       // compendium, so the actors have to be in it first
       await this._generateSummons();
 
+      let primaryId: string | undefined;
       if (this.documentType !== "container") {
         // containers can't have activities.
         this.#generateMultiSaveActivities();
         this.#generateCheckActivities();
         // an item's primary activity is normally unnamed; on a multi-mode item it describes the
         // first section, so it takes that section's label to tell it from its siblings
-        let primaryId: string | undefined;
         if (!this.enricher.stopDefaultActivity) {
           primaryId = await this._generateActivity(
             { name: this.#primaryActivityName },
@@ -4338,6 +4346,8 @@ export default class DDBItem extends DDBActivityFactoryMixin<T5eInventoryTypes> 
       await this.enricher.addDocumentOverride();
 
       this.data.system.identifier = utils.referenceNameString(`${this.originalName.toLowerCase()}`);
+      const consumable = wondrousConsumable(this.ddbDefinition);
+      if (consumable) await configureWondrousConsumable(this, consumable, primaryId);
       this._finaliseActivityDescriptions();
 
       await this.enricher.cleanup();

@@ -1580,9 +1580,7 @@ abstract class DDBEnricherFactoryMixin<THint = string> {
     return ddbCharacter?._characterFeatureFactory.getActions({ name, type }) ?? [];
   }
 
-  async _addActivityHintAdditionalActivities(ddbParent: TDDBParsers): Promise<void> {
-    const additionalActivityHints = this.additionalActivities;
-
+  async _addActivityHintAdditionalActivities(ddbParent: TDDBParsers, additionalActivityHints = this.additionalActivities): Promise<void> {
     if (!additionalActivityHints) return;
     if (!this.activityGenerator) return;
     if (!("activities" in this.data.system)) return;
